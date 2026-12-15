@@ -46,9 +46,20 @@ public sealed class EmojiPlugin : IQueryHandler, IActionHandler, IPluginStartup
         lock (_gate)
             return _loading ??= Task.Run(() =>
             {
-                var list = _load();
-                _byEmoji = ToLookup(list);
-                return list;
+                try
+                {
+                    var list = _load();
+                    _byEmoji = ToLookup(list);
+                    return list;
+                }
+                catch (Exception e)
+                {
+                    // Not kept: the next query or action loads again, instead of every one failing the same way.
+                    _logger?.Warn("The emoji list could not be loaded: " + e.GetType().Name);
+                    lock (_gate)
+                        _loading = null;
+                    throw;
+                }
             });
     }
 
@@ -97,8 +108,8 @@ public sealed class EmojiPlugin : IQueryHandler, IActionHandler, IPluginStartup
         if (request.ActionId != "paste" || request.ResultId is not { } id)
             return ActionOutcome.Hide;
 
-        var all = await BeginLoad().WaitAsync(ct).ConfigureAwait(false);
-        if (_byEmoji is null || !_byEmoji.ContainsKey(id) || all.Count == 0)
+        await BeginLoad().WaitAsync(ct).ConfigureAwait(false);
+        if (_byEmoji is null || !_byEmoji.ContainsKey(id))
             return ActionOutcome.Hide;
 
         try

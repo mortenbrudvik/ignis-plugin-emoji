@@ -1,5 +1,3 @@
-using System.Reflection;
-
 namespace Ignis.Plugin.Emoji;
 
 /// <summary>One emoji as the list has it: the exact string to copy (variation selectors and joiners kept), its CLDR short name, group and keywords.</summary>

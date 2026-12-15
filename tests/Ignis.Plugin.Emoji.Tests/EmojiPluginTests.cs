@@ -145,5 +145,21 @@ public class EmojiPluginTests
         size.ShouldBeLessThan(100_000);
     }
 
+    [Fact]
+    public async Task A_failed_load_is_tried_again_by_the_next_query()
+    {
+        var loads = 0;
+        var plugin = new EmojiPlugin(() =>
+        {
+            if (Interlocked.Increment(ref loads) == 1)
+                throw new InvalidOperationException("the list is missing");
+            return EmojiData.Parse("🔥\tfire\tTravel & Places\tflame\n");
+        }, _host);
+
+        await Should.ThrowAsync<InvalidOperationException>(() => Query(plugin, "fire"));
+
+        (await Query(plugin, "fire")).ShouldHaveSingleItem().Title.ShouldBe("🔥  fire");
+        loads.ShouldBe(2);
+    }
     private static int EncodedSize(string? s) => s is null ? 0 : s.Sum(c => c < 128 ? 1 : 6);
 }

@@ -1,0 +1,20 @@
+{
+  "note": "The pinned inputs of tools/generate-data.ps1. CLDR is cldr-json at one commit (CLDR 49.0.0, the cldr-annotations-full and cldr-annotations-derived-full packages); the emoji list is Unicode's Emoji 15.1.",
+  "sources": [
+    {
+      "file": "emoji-test.txt",
+      "url": "https://unicode.org/Public/emoji/15.1/emoji-test.txt",
+      "sha256": "D876EE249AA28EAA76CFA6DFAA702847A8D13B062AA488D465D0395EE8137ED9"
+    },
+    {
+      "file": "annotations.json",
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/7d2b9cb11cec08f4d333ad73209deb3df0711c3b/cldr-json/cldr-annotations-full/annotations/en/annotations.json",
+      "sha256": "6B6B6E0E5F211BC31CF3FA39F385D80DEA6CD19EE19BBC6DB9071FCE3AE5D360"
+    },
+    {
+      "file": "annotationsDerived.json",
+      "url": "https://raw.githubusercontent.com/unicode-org/cldr-json/7d2b9cb11cec08f4d333ad73209deb3df0711c3b/cldr-json/cldr-annotations-derived-full/annotationsDerived/en/annotations.json",
+      "sha256": "7AAD034F689CB6553F8D7366BFEE8C4EA2818C7776907BC5118AAB575223DEA3"
+    }
+  ]
+}

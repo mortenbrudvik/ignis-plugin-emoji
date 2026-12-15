@@ -11,6 +11,7 @@ public static class EmojiSearch
     private const int KeywordExact = 300;
     private const int KeywordStarts = 200;
     private const int KeywordContains = 100;
+    private const int CommonKeyword = 850;
 
     private static readonly string[] PopularEmoji =
     [
@@ -18,13 +19,20 @@ public static class EmojiSearch
         "😡", "🙄", "👍", "👎", "👏", "🙏", "👋", "🤝", "💪", "✌\uFE0F",
     ];
 
-    // Commonly used emoji get a lift, so that "heart" lists the red heart before the rarer hearts. It is less than the
-    // gap to an exact name, so an exact name still comes first.
+    // Commonly used emoji get a lift when every word of the query matches a word of the name or a keyword (not just
+    // text inside a word), so that "heart" lists the red heart before the rarer hearts.
     private const int CommonBonus = 250;
+
+    // A whole query of several words that is the name, or starts it: "smiling face" puts the emoji of that name first.
+    private const int WholeExact = 2000;
+    private const int WholeStarts = 300;
+
+    // A word shorter than this must start a word: "ok" does not match inside "broken".
+    private const int MinContainsLength = 3;
 
     private static readonly HashSet<string> Common = new(PopularEmoji)
     {
-        "❤\uFE0F", "🔥", "💔", "✨", "🎉", "✅", "❌", "⭐", "💯", "😅", "🥳", "🚀",
+        "❤\uFE0F", "🔥", "💔", "✨", "🎉", "✅", "❌", "⭐", "💯", "😅", "🥳", "🚀", "😄", "😆",
     };
 
     /// <summary>Up to <paramref name="max"/> emoji matching every word of <paramref name="query"/>, best first.</summary>
@@ -34,14 +42,17 @@ public static class EmojiSearch
         if (words.Length == 0)
             return [];
 
+        var whole = string.Join(' ', words);
         var scored = new List<(EmojiEntry Entry, int Score, int Index)>();
         for (var i = 0; i < all.Count; i++)
         {
             var entry = all[i];
+            var common = Common.Contains(entry.Emoji);
             var total = 0;
+            var weakest = int.MaxValue;
             foreach (var word in words)
             {
-                var s = ScoreWord(entry, word);
+                var s = ScoreWord(entry, word, common);
                 if (s == 0)
                 {
                     total = 0;
@@ -49,10 +60,23 @@ public static class EmojiSearch
                 }
 
                 total += s;
+                weakest = Math.Min(weakest, s);
             }
 
-            if (total > 0)
-                scored.Add((entry, Common.Contains(entry.Emoji) ? total + CommonBonus : total, i));
+            if (total == 0)
+                continue;
+
+            if (words.Length > 1)
+            {
+                if (entry.Name.Equals(whole, StringComparison.OrdinalIgnoreCase))
+                    total += WholeExact;
+                else if (entry.Name.StartsWith(whole, StringComparison.OrdinalIgnoreCase))
+                    total += WholeStarts;
+            }
+
+            if (common && weakest >= NameWordStarts)
+                total += CommonBonus;
+            scored.Add((entry, total, i));
         }
 
         return scored
@@ -73,7 +97,7 @@ public static class EmojiSearch
         return PopularEmoji.Where(byEmoji.ContainsKey).Select(e => byEmoji[e]).ToList();
     }
 
-    private static int ScoreWord(EmojiEntry e, string word)
+    private static int ScoreWord(EmojiEntry e, string word, bool common)
     {
         var name = e.Name;
         if (name.Equals(word, StringComparison.OrdinalIgnoreCase))
@@ -94,18 +118,19 @@ public static class EmojiSearch
             at = name.IndexOf(word, at + 1, StringComparison.OrdinalIgnoreCase);
         }
 
-        if (best == 0 && name.Contains(word, StringComparison.OrdinalIgnoreCase))
+        if (best == 0 && word.Length >= MinContainsLength && name.Contains(word, StringComparison.OrdinalIgnoreCase))
             best = NameContains;
         if (best > 0)
             return best;
 
         foreach (var k in e.Keywords)
         {
+            // For a common emoji its keyword is how people search ("lol", "pray"): it ranks like a name that starts with the word.
             if (k.Equals(word, StringComparison.OrdinalIgnoreCase))
-                return KeywordExact;
+                return common ? CommonKeyword : KeywordExact;
             if (k.StartsWith(word, StringComparison.OrdinalIgnoreCase))
                 best = Math.Max(best, KeywordStarts);
-            else if (best == 0 && k.Contains(word, StringComparison.OrdinalIgnoreCase))
+            else if (best == 0 && word.Length >= MinContainsLength && k.Contains(word, StringComparison.OrdinalIgnoreCase))
                 best = KeywordContains;
         }
 

@@ -64,4 +64,15 @@ public class EmojiDataTests
         list.ShouldContain(e => e.Emoji == "👩\u200D💻");
         list.ShouldContain(e => e.Emoji == "❤\uFE0F");
     }
+
+    [Fact]
+    public void The_unicode_notice_is_inside_the_exe()
+    {
+        using var stream = typeof(EmojiData).Assembly.GetManifestResourceStream("THIRD-PARTY-NOTICES.md");
+
+        stream.ShouldNotBeNull();
+        var text = new StreamReader(stream).ReadToEnd();
+        text.ShouldContain("UNICODE LICENSE V3");
+        text.ShouldContain("Unicode, Inc.");
+    }
 }

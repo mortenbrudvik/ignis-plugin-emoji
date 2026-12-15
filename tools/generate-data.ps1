@@ -1,9 +1,17 @@
 # Builds ..\emoji.tsv (the plugin's embedded data) from Unicode's emoji-test.txt and the CLDR English annotations.
-# Usage: pwsh tools\generate-data.ps1     (reads tools\sources\*, writes emoji.tsv at the repository root)
+# Usage: pwsh tools\generate-data.ps1     (downloads the files named in tools\sources.lock.json into tools\sources\ when they are\n# missing, checks their SHA-256, writes emoji.tsv at the repository root). tools\sources\ is not committed.
 # One line per emoji: emoji <TAB> name <TAB> group <TAB> keywords joined by '|'. Only fully-qualified emoji, without
 # skin-tone and hair variants, so each emoji appears once.
 $ErrorActionPreference = 'Stop'
 $sources = Join-Path $PSScriptRoot 'sources'
+$lock = Get-Content (Join-Path $PSScriptRoot 'sources.lock.json') -Raw | ConvertFrom-Json
+New-Item -ItemType Directory -Force $sources | Out-Null
+foreach ($s in $lock.sources) {
+    $path = Join-Path $sources $s.file
+    if (-not (Test-Path $path)) { Invoke-WebRequest -Uri $s.url -OutFile $path }
+    $hash = (Get-FileHash $path -Algorithm SHA256).Hash
+    if ($hash -ne $s.sha256) { throw "$($s.file) does not match the pinned SHA-256 (got $hash). Update tools\sources.lock.json if the change is meant." }
+}
 $out = Join-Path (Split-Path $PSScriptRoot -Parent) 'emoji.tsv'
 
 function Read-Annotations($file, $root) {

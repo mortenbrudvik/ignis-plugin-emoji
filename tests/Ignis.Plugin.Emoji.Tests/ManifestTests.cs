@@ -18,7 +18,7 @@ public class ManifestTests
         root.GetProperty("protocolVersion").GetInt32().ShouldBe(1);
         root.GetProperty("startup").GetString().ShouldBe("eager");
         root.GetProperty("author").GetString().ShouldBe("Morten Brudvik");
-        root.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ShouldBe(["clipboard", "paste"]);
+        root.GetProperty("permissions").EnumerateArray().Select(p => p.GetString()).ShouldBe(["paste"]);
     }
 
     private static string FindPluginJson()

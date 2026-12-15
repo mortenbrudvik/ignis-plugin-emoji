@@ -26,6 +26,8 @@
   <!-- The emoji list, made by tools\generate-data.ps1, is part of the exe: no download, no file to find. -->
   <ItemGroup>
     <EmbeddedResource Include="emoji.tsv" LogicalName="emoji.tsv" />
+    <!-- The Unicode license travels inside the exe with the data, as the license asks. -->
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.md" LogicalName="THIRD-PARTY-NOTICES.md" />
   </ItemGroup>
 
   <!-- The tests are a project of their own, in tests\. -->

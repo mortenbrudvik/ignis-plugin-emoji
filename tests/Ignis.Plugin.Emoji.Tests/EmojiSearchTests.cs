@@ -96,4 +96,34 @@ public class EmojiSearchTests
         popular.Select(e => e.Emoji).ShouldContain("👍");
         popular.Select(e => e.Emoji).Distinct().Count().ShouldBe(popular.Count);
     }
+
+    [Fact]
+    public void The_whole_name_of_a_longer_emoji_comes_first()
+    {
+        EmojiSearch.Search(All, "smiling face", 50)[0].Emoji.ShouldBe("☺\uFE0F");
+    }
+
+    [Fact]
+    public void A_short_word_does_not_match_inside_another_word()
+    {
+        var found = EmojiSearch.Search(All, "ok", 50);
+
+        found.ShouldNotBeEmpty();
+        found.ShouldNotContain(e => e.Name == "broken heart");
+    }
+
+    [Fact]
+    public void Lol_lists_a_laughing_face_before_the_lollipop()
+    {
+        var found = EmojiSearch.Search(All, "lol", 50);
+
+        found[0].Name.ShouldNotBe("lollipop");
+        found[0].Keywords.ShouldContain("lol");
+    }
+
+    [Fact]
+    public void Pray_lists_the_folded_hands_first()
+    {
+        EmojiSearch.Search(All, "pray", 50)[0].Emoji.ShouldBe("🙏");
+    }
 }

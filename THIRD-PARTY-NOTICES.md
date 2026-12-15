@@ -4,8 +4,7 @@ Emoji data in this plugin (the file `emoji.tsv`, which is built into the plugin)
 Consortium:
 
 - `emoji-test.txt`, Emoji 15.1: https://unicode.org/Public/emoji/15.1/emoji-test.txt
-- The CLDR English annotations (`annotations.json` and `annotationsDerived.json`, from the
-  [cldr-json](https://github.com/unicode-org/cldr-json) repository): the emoji short names and keywords.
+- The CLDR 49.0.0 English annotations (the emoji short names and keywords), from the [cldr-json](https://github.com/unicode-org/cldr-json) repository at commit `7d2b9cb11cec08f4d333ad73209deb3df0711c3b`: `cldr-json/cldr-annotations-full/annotations/en/annotations.json` and `cldr-json/cldr-annotations-derived-full/annotationsDerived/en/annotations.json` (saved as `annotationsDerived.json`). The exact addresses and SHA-256 sums are in `tools/sources.lock.json`.
 
 They are used under the Unicode License v3, below (https://www.unicode.org/license.txt).
 

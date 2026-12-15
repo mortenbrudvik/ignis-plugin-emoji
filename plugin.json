@@ -9,6 +9,6 @@
   "run": { "command": "Ignis.Plugin.Emoji.exe" },
   "keyword": "emoji",
   "startup": "eager",
-  "permissions": ["clipboard", "paste"],
+  "permissions": ["paste"],
   "logLevel": "Info"
 }

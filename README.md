@@ -14,7 +14,7 @@ emoji red heart   every word must match
 ```
 
 - The name is Unicode's (CLDR) short name for the emoji, in English. A word also matches the emoji's keywords, so `emoji lol` finds the laughing faces.
-- An exact name comes first, then names that start with the word, then names that have it at the start of a later word, then names that contain it, then keywords. Case does not matter. A few very common emoji (the red heart, the fire, the smileys) are lifted a little among equal matches.
+- An exact name comes first, then names that start with the word, then names that have it at the start of a later word, then names that contain it, then keywords. Case does not matter. A query of several words that is an emoji's whole name puts that emoji first (`emoji smiling face`). A word of one or two letters must start a word of the name (`emoji ok` does not match "broken"). A few very common emoji (the red heart, the fire, the smileys) are lifted a little when a word of their name matches, and their best-known keyword counts like a name (`emoji lol` lists a laughing face before the lollipop).
 - A row shows the emoji and its name; under it are its group and up to four keywords.
 - `emoji` alone lists about 20 common smileys and hands.
 - One entry for each emoji: the skin-tone and hair variants are not listed.
@@ -28,22 +28,21 @@ Enter, a click and the actions menu (Tab) use Ignis's usual meanings; the plugin
 
 ## Data
 
-The list is Emoji 15.1 (the version Windows 11's emoji font shows), about 1,900 emoji, built into the plugin as one resource. There is no download at run time and the plugin asks for no network access. It is read in the background when the plugin starts, so the first search is quick.
+The list is Emoji 15.1, about 1,900 emoji, with the names and keywords of CLDR 49.0.0, built into the plugin as one resource. Newer emoji may show as boxes or as two symbols on an older Windows 11 build whose emoji font does not have them yet; they still copy and paste correctly. There is no download at run time and the plugin asks for no network access. It is read in the background when the plugin starts, so the first search is quick.
 
-To make the list again (for a newer Emoji version), put the new `emoji-test.txt` and the CLDR `annotations.json` and `annotationsDerived.json` in `tools\sources\` (the addresses are in `THIRD-PARTY-NOTICES.md`; the derived file is `cldr-json/cldr-annotations-derived-full/annotationsDerived/en/annotations.json`) and run:
+To make the list again, run:
 
 ```
 pwsh tools\generate-data.ps1
 ```
 
-It writes `emoji.tsv`: one line for each fully-qualified emoji, without skin-tone and hair variants, with its CLDR name, group and keywords. Then run the tests; they check the count, the names and that no emoji is listed twice.
-
-The data comes from the Unicode Consortium and is used under the Unicode License v3: see `THIRD-PARTY-NOTICES.md`.
+The inputs are pinned in `tools\sources.lock.json`: Unicode's `emoji-test.txt` for Emoji 15.1, and the CLDR English `annotations.json` and (the derived file, saved as `annotationsDerived.json`) from the [cldr-json](https://github.com/unicode-org/cldr-json) repository at commit `7d2b9cb11cec08f4d333ad73209deb3df0711c3b` (CLDR 49.0.0), each with its SHA-256. The script downloads them into `tools\sources\` (not committed), checks the hashes and writes `emoji.tsv`: one line for each fully-qualified emoji, without skin-tone and hair variants, with its CLDR name, group and keywords. For a newer version, change the addresses and hashes in the lock file. Then run the tests; they check the count, the names and that no emoji is listed twice.
+The data comes from the Unicode Consortium and is used under the Unicode License v3: see `THIRD-PARTY-NOTICES.md`. That notice is also built into `Ignis.Plugin.Emoji.exe` (as the resource `THIRD-PARTY-NOTICES.md`), so every installed copy of the data carries it.
 
 ## Permissions
 
 - `paste`: to paste the chosen emoji into the window that was in front (Alt+V).
-- `clipboard`: Ignis puts the emoji on the clipboard when it pastes; the plugin itself reads nothing from the clipboard. Enter's copy is done by Ignis.
+That is the only permission. Enter's copy is done by Ignis itself, which needs none, and the plugin reads nothing from the clipboard. (When it pastes, Ignis puts the emoji on the clipboard first.)
 
 ## What it reads or changes
 
