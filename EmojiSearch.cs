@@ -47,12 +47,12 @@ public static class EmojiSearch
             return [];
 
         var whole = string.Join(' ', words);
+        var folded = FoldedCache.GetValue(all, BuildFolded);
         var scored = new List<(EmojiEntry Entry, int Score, int Index)>();
         for (var i = 0; i < all.Count; i++)
         {
             var entry = all[i];
-            var name = Fold(entry.Name);
-            var keywords = entry.Keywords.Select(Fold).ToArray();
+            var (name, keywords) = folded[i];
             var common = Common.Contains(entry.Emoji);
             var total = 0;
             var weakest = int.MaxValue;
@@ -92,6 +92,17 @@ public static class EmojiSearch
             .Take(max)
             .Select(x => x.Entry)
             .ToList();
+    }
+
+    // The names and keywords as <see cref="Fold"/> makes them, made once per emoji list and not on every query.
+    private static readonly ConditionalWeakTable<IReadOnlyList<EmojiEntry>, (string Name, string[] Keywords)[]> FoldedCache = new();
+
+    private static (string Name, string[] Keywords)[] BuildFolded(IReadOnlyList<EmojiEntry> all)
+    {
+        var result = new (string, string[])[all.Count];
+        for (var i = 0; i < result.Length; i++)
+            result[i] = (Fold(all[i].Name), all[i].Keywords.Select(Fold).ToArray());
+        return result;
     }
 
     /// <summary>A short list of common smileys and hands, for the keyword alone.</summary>
