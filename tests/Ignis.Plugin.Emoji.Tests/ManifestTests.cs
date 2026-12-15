@@ -14,7 +14,7 @@ public class ManifestTests
         root.GetProperty("id").GetString().ShouldBe("ignis.emoji");
         root.GetProperty("name").GetString().ShouldBe("Emoji");
         root.GetProperty("keyword").GetString().ShouldBe("emoji");
-        root.GetProperty("version").GetString().ShouldBe("1.0.0");
+        root.GetProperty("version").GetString().ShouldBe("1.0.1");
         root.GetProperty("protocolVersion").GetInt32().ShouldBe(1);
         root.GetProperty("startup").GetString().ShouldBe("eager");
         root.GetProperty("author").GetString().ShouldBe("Morten Brudvik");

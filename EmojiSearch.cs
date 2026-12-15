@@ -1,3 +1,7 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+
 namespace Ignis.Plugin.Emoji;
 
 /// <summary>Finds emoji by name and keyword, best first.</summary>
@@ -38,7 +42,7 @@ public static class EmojiSearch
     /// <summary>Up to <paramref name="max"/> emoji matching every word of <paramref name="query"/>, best first.</summary>
     public static IReadOnlyList<EmojiEntry> Search(IReadOnlyList<EmojiEntry> all, string query, int max)
     {
-        var words = query.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        var words = Fold(query).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (words.Length == 0)
             return [];
 
@@ -47,12 +51,14 @@ public static class EmojiSearch
         for (var i = 0; i < all.Count; i++)
         {
             var entry = all[i];
+            var name = Fold(entry.Name);
+            var keywords = entry.Keywords.Select(Fold).ToArray();
             var common = Common.Contains(entry.Emoji);
             var total = 0;
             var weakest = int.MaxValue;
             foreach (var word in words)
             {
-                var s = ScoreWord(entry, word, common);
+                var s = ScoreWord(entry, name, keywords, word, common);
                 if (s == 0)
                 {
                     total = 0;
@@ -68,9 +74,9 @@ public static class EmojiSearch
 
             if (words.Length > 1)
             {
-                if (entry.Name.Equals(whole, StringComparison.OrdinalIgnoreCase))
+                if (name.Equals(whole, StringComparison.Ordinal))
                     total += WholeExact;
-                else if (entry.Name.StartsWith(whole, StringComparison.OrdinalIgnoreCase))
+                else if (name.StartsWith(whole, StringComparison.Ordinal))
                     total += WholeStarts;
             }
 
@@ -89,7 +95,13 @@ public static class EmojiSearch
     }
 
     /// <summary>A short list of common smileys and hands, for the keyword alone.</summary>
-    public static IReadOnlyList<EmojiEntry> Popular(IReadOnlyList<EmojiEntry> all)
+    public static IReadOnlyList<EmojiEntry> Popular(IReadOnlyList<EmojiEntry> all) =>
+        PopularCache.GetValue(all, BuildPopular);
+
+    // The list is made once per emoji list (the plugin has one), not on every empty query.
+    private static readonly ConditionalWeakTable<IReadOnlyList<EmojiEntry>, IReadOnlyList<EmojiEntry>> PopularCache = new();
+
+    private static IReadOnlyList<EmojiEntry> BuildPopular(IReadOnlyList<EmojiEntry> all)
     {
         var byEmoji = new Dictionary<string, EmojiEntry>(all.Count);
         foreach (var e in all)
@@ -97,15 +109,42 @@ public static class EmojiSearch
         return PopularEmoji.Where(byEmoji.ContainsKey).Select(e => byEmoji[e]).ToList();
     }
 
-    private static int ScoreWord(EmojiEntry e, string word, bool common)
+    /// <summary>
+    /// What both the query and the names are compared as: lower case, without accents ("café" is "cafe") and with one
+    /// apostrophe ("let’s" is "let's").
+    /// </summary>
+    internal static string Fold(string text)
     {
-        var name = e.Name;
-        if (name.Equals(word, StringComparison.OrdinalIgnoreCase))
+        var plain = true;
+        foreach (var c in text)
+            if (c >= 128 || char.IsUpper(c))
+            {
+                plain = false;
+                break;
+            }
+
+        if (plain)
+            return text;
+
+        var sb = new StringBuilder(text.Length);
+        foreach (var c in text.Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
+                continue;
+            sb.Append(c is '\u2019' or '\u2018' or '\u02BC' or '\u2032' ? '\'' : char.ToLowerInvariant(c));
+        }
+
+        return sb.ToString();
+    }
+
+    private static int ScoreWord(EmojiEntry e, string name, string[] keywords, string word, bool common)
+    {
+        if (name.Equals(word, StringComparison.Ordinal))
             return NameExact;
-        if (name.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+        if (name.StartsWith(word, StringComparison.Ordinal))
             return NameStarts;
 
-        var at = name.IndexOf(word, StringComparison.OrdinalIgnoreCase);
+        var at = name.IndexOf(word, StringComparison.Ordinal);
         var best = 0;
         while (at > 0)
         {
@@ -115,22 +154,22 @@ public static class EmojiSearch
                 break;
             }
 
-            at = name.IndexOf(word, at + 1, StringComparison.OrdinalIgnoreCase);
+            at = name.IndexOf(word, at + 1, StringComparison.Ordinal);
         }
 
-        if (best == 0 && word.Length >= MinContainsLength && name.Contains(word, StringComparison.OrdinalIgnoreCase))
+        if (best == 0 && word.Length >= MinContainsLength && name.Contains(word, StringComparison.Ordinal))
             best = NameContains;
         if (best > 0)
             return best;
 
-        foreach (var k in e.Keywords)
+        foreach (var k in keywords)
         {
             // For a common emoji its keyword is how people search ("lol", "pray"): it ranks like a name that starts with the word.
-            if (k.Equals(word, StringComparison.OrdinalIgnoreCase))
+            if (k.Equals(word, StringComparison.Ordinal))
                 return common ? CommonKeyword : KeywordExact;
-            if (k.StartsWith(word, StringComparison.OrdinalIgnoreCase))
+            if (k.StartsWith(word, StringComparison.Ordinal))
                 best = Math.Max(best, KeywordStarts);
-            else if (best == 0 && word.Length >= MinContainsLength && k.Contains(word, StringComparison.OrdinalIgnoreCase))
+            else if (best == 0 && word.Length >= MinContainsLength && k.Contains(word, StringComparison.Ordinal))
                 best = KeywordContains;
         }
 

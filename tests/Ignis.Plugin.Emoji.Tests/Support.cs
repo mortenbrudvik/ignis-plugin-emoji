@@ -28,3 +28,31 @@ internal sealed class FakeHost : IHostCalls
         return Task.CompletedTask;
     }
 }
+
+internal sealed class FakeLogger : IPluginLogger
+{
+    public List<string> Warnings { get; } = [];
+
+    public void Debug(string message) { }
+
+    public void Info(string message) { }
+
+    public void Warn(string message, Exception? exception = null) => Warnings.Add(message);
+
+    public void Error(string message, Exception? exception = null) { }
+}
+
+/// <summary>The SDK makes a <see cref="PluginContext"/> itself and keeps its constructor internal; a test makes one the same way.</summary>
+internal static class PluginContexts
+{
+    public static PluginContext Make(IPluginLogger logger)
+    {
+        var type = typeof(PluginContext);
+        var ctor = type.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Single();
+        var args = ctor.GetParameters().Select(p =>
+            p.ParameterType == typeof(IPluginLogger) ? logger :
+            p.ParameterType == typeof(string) ? "" :
+            p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null).ToArray();
+        return (PluginContext)ctor.Invoke(args);
+    }
+}

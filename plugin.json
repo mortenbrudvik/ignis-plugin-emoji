@@ -2,7 +2,7 @@
   "id": "ignis.emoji",
   "name": "Emoji",
   "description": "Find an emoji by name or keyword, then copy or paste it. Type 'emoji' and a word, such as 'emoji fire'.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Morten Brudvik",
   "protocolVersion": 1,
   "minIgnisVersion": "2.2.0",

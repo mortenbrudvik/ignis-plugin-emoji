@@ -26,10 +26,11 @@ public sealed class EmojiPlugin : IQueryHandler, IActionHandler, IPluginStartup
     {
     }
 
-    internal EmojiPlugin(Func<IReadOnlyList<EmojiEntry>> load, IHostCalls? host)
+    internal EmojiPlugin(Func<IReadOnlyList<EmojiEntry>> load, IHostCalls? host, IPluginLogger? logger = null)
     {
         _load = load;
         _host = host;
+        _logger = logger;
     }
 
     public Task StartAsync(PluginContext context, CancellationToken ct)
@@ -118,8 +119,10 @@ public sealed class EmojiPlugin : IQueryHandler, IActionHandler, IPluginStartup
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // Nothing to paste into, or Ignis refused: Ignis is already hidden, so nothing is thrown at it.
+            // Nothing to paste into, or Ignis refused. The action fails, so Ignis shows its own "could not be done"
+            // notice (as it does for a copy it cannot do); the details are in the log. Nothing here shows text of its own.
             _logger?.Warn("The emoji could not be pasted: " + e.GetType().Name + (e is PluginHostException h ? " (code " + h.Code + ")" : ""));
+            throw;
         }
 
         return ActionOutcome.Hide;

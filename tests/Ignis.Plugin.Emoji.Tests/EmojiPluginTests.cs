@@ -7,8 +7,9 @@ namespace Ignis.Plugin.Emoji.Tests;
 public class EmojiPluginTests
 {
     private readonly FakeHost _host = new();
+    private readonly FakeLogger _log = new();
 
-    private EmojiPlugin Plugin() => new(EmojiData.LoadEmbedded, _host);
+    private EmojiPlugin Plugin() => new(EmojiData.LoadEmbedded, _host, _log);
 
     private static async Task<List<PluginResult>> Query(EmojiPlugin plugin, string text)
     {
@@ -42,7 +43,7 @@ public class EmojiPluginTests
     {
         var rows = await Query(Plugin(), "");
 
-        rows.Count.ShouldBeInRange(15, 25);
+        rows.Count.ShouldBe(20);
         rows.ShouldContain(r => r.Title.StartsWith("😀"));
     }
 
@@ -62,7 +63,8 @@ public class EmojiPluginTests
 
         var row = rows[0];
         row.Actions.Count.ShouldBe(2);
-        row.Actions[0].IsDefault.ShouldBeFalse(); // the first is the default
+        // None is marked, so Enter runs the first (the copy); Alt+V must not take Enter over.
+        row.Actions.ShouldAllBe(a => !a.IsDefault);
         ActionInfo.Kind(row.Actions[0]).ShouldBe("copy");
         ActionInfo.Text(row.Actions[0]).ShouldBe("👩\u200D💻");
         row.Actions[1].Shortcut.ShouldBe("Alt+V");
@@ -100,15 +102,48 @@ public class EmojiPluginTests
     }
 
     [Fact]
-    public async Task A_refused_paste_does_not_throw()
+    public async Task A_refused_paste_fails_the_action_and_is_logged()
     {
         _host.PasteFails = new InvalidOperationException("refused");
         var plugin = Plugin();
         var row = (await Query(plugin, "fire"))[0];
 
-        var outcome = await plugin.InvokeAsync(new PluginActionRequest(row.Id, "paste"), CancellationToken.None);
+        // The action fails, so Ignis shows its own "could not be done" notice.
+        await Should.ThrowAsync<InvalidOperationException>(
+            () => plugin.InvokeAsync(new PluginActionRequest(row.Id, "paste"), CancellationToken.None));
 
-        outcome.ShouldBe(ActionOutcome.Hide);
+        _log.Warnings.ShouldHaveSingleItem().ShouldBe("The emoji could not be pasted: InvalidOperationException");
+    }
+
+    [Fact]
+    public async Task A_cancelled_paste_is_not_logged_as_a_failure()
+    {
+        _host.PasteFails = new OperationCanceledException();
+        var plugin = Plugin();
+        var row = (await Query(plugin, "fire"))[0];
+
+        await Should.ThrowAsync<OperationCanceledException>(
+            () => plugin.InvokeAsync(new PluginActionRequest(row.Id, "paste"), CancellationToken.None));
+
+        _log.Warnings.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Starting_the_plugin_loads_the_list_and_the_first_query_finds_an_emoji()
+    {
+        var loads = 0;
+        var plugin = new EmojiPlugin(() =>
+        {
+            Interlocked.Increment(ref loads);
+            return EmojiData.Parse("🔥\tfire\tTravel & Places\tflame\n");
+        }, null);
+
+        await plugin.StartAsync(PluginContexts.Make(_log), CancellationToken.None);
+
+        // The load is begun by the start itself, before any query asks for it.
+        SpinWait.SpinUntil(() => Volatile.Read(ref loads) == 1, TimeSpan.FromSeconds(5)).ShouldBeTrue();
+        (await Query(plugin, "fire")).ShouldHaveSingleItem().Title.ShouldBe("🔥  fire");
+        loads.ShouldBe(1);
     }
 
     [Fact]
@@ -142,7 +177,7 @@ public class EmojiPluginTests
         rows.Count.ShouldBe(50);
         // Every non-ASCII character goes out as a 6-byte escape.
         var size = rows.Sum(r => EncodedSize(r.Title) + EncodedSize(r.Subtitle) + EncodedSize(r.Id) + 600);
-        size.ShouldBeLessThan(100_000);
+        size.ShouldBeLessThan(40_000); // about 35,000 today; the host allows 4 MB a message
     }
 
     [Fact]

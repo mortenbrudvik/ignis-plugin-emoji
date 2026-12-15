@@ -58,7 +58,7 @@ dotnet test tests\Ignis.Plugin.Emoji.Tests
 dotnet publish -c Release
 ```
 
-`dotnet publish -c Release` writes the installable package `bin\Release\ignis.emoji-1.0.0.zip`. You need the .NET 10 SDK and the C++ build tools (the "Desktop development with C++" workload).
+`dotnet publish -c Release` writes the installable package `bin\Release\ignis.emoji-1.0.1.zip`. You need the .NET 10 SDK and the C++ build tools (the "Desktop development with C++" workload).
 
 ## License
 

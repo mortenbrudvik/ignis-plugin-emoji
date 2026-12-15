@@ -87,11 +87,54 @@ public class EmojiSearchTests
     }
 
     [Fact]
+    public void A_plain_word_finds_a_name_with_an_accent()
+    {
+        // A list whose only mention is the name, as the embedded one also has the plain keyword.
+        var list = EmojiData.Parse("🪅\tpiñata\tActivities\t\n🔥\tfire\tTravel & Places\t\n");
+
+        EmojiSearch.Search(list, "pinata", 50).ShouldHaveSingleItem().Emoji.ShouldBe("🪅");
+        EmojiSearch.Search(list, "PIÑATA", 50).ShouldHaveSingleItem().Emoji.ShouldBe("🪅");
+    }
+
+    [Fact]
+    public void A_plain_word_finds_a_keyword_with_an_accent_and_an_accent_finds_a_plain_one()
+    {
+        var list = EmojiData.Parse("☕\thot beverage\tFood & Drink\tcafé\n🍵\ttea\tFood & Drink\tcafe\n");
+
+        EmojiSearch.Search(list, "cafe", 50).Select(e => e.Emoji).ShouldBe(["🍵", "☕"], ignoreOrder: true);
+        EmojiSearch.Search(list, "café", 50).Select(e => e.Emoji).ShouldBe(["🍵", "☕"], ignoreOrder: true);
+    }
+
+    [Fact]
+    public void A_plain_apostrophe_matches_a_typographic_one_and_the_reverse()
+    {
+        var list = EmojiData.Parse("💃\twoman dancing\tPeople & Body\tlet’s|salsa\n👒\twoman's hat\tObjects\that\n");
+
+        EmojiSearch.Search(list, "let's", 50).ShouldHaveSingleItem().Emoji.ShouldBe("💃");
+        EmojiSearch.Search(list, "let’s", 50).ShouldHaveSingleItem().Emoji.ShouldBe("💃");
+        EmojiSearch.Search(list, "woman’s hat", 50)[0].Emoji.ShouldBe("👒");
+        EmojiSearch.Search(list, "woman's hat", 50)[0].Emoji.ShouldBe("👒");
+    }
+
+    [Fact]
+    public void The_embedded_list_finds_ma_am_with_either_apostrophe()
+    {
+        EmojiSearch.Search(All, "ma'am", 50).ShouldContain(e => e.Emoji == "🫡");
+        EmojiSearch.Search(All, "ma’am", 50).ShouldContain(e => e.Emoji == "🫡");
+    }
+
+    [Fact]
+    public void The_popular_list_is_built_once_per_list()
+    {
+        EmojiSearch.Popular(All).ShouldBeSameAs(EmojiSearch.Popular(All));
+    }
+
+    [Fact]
     public void The_popular_list_is_short_and_made_of_known_emoji()
     {
         var popular = EmojiSearch.Popular(All);
 
-        popular.Count.ShouldBeInRange(15, 25);
+        popular.Count.ShouldBe(20);
         popular.Select(e => e.Emoji).ShouldContain("😀");
         popular.Select(e => e.Emoji).ShouldContain("👍");
         popular.Select(e => e.Emoji).Distinct().Count().ShouldBe(popular.Count);
