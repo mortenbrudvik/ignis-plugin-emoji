@@ -1,13 +1,14 @@
 {
   "id": "ignis.emoji",
   "name": "Emoji",
-  "description": "Answers searches that start with 'emoji'.",
+  "description": "Find an emoji by name or keyword, then copy or paste it. Type 'emoji' and a word, such as 'emoji fire'.",
   "version": "1.0.0",
   "author": "Morten Brudvik",
   "protocolVersion": 1,
-  "minIgnisVersion": "2.1.0",
+  "minIgnisVersion": "2.2.0",
   "run": { "command": "Ignis.Plugin.Emoji.exe" },
   "keyword": "emoji",
-  "permissions": [],
+  "startup": "eager",
+  "permissions": ["clipboard", "paste"],
   "logLevel": "Info"
 }

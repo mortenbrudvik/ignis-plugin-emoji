@@ -20,6 +20,21 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Ignis.Plugin.Emoji.Tests" />
+  </ItemGroup>
+
+  <!-- The emoji list, made by tools\generate-data.ps1, is part of the exe: no download, no file to find. -->
+  <ItemGroup>
+    <EmbeddedResource Include="emoji.tsv" LogicalName="emoji.tsv" />
+  </ItemGroup>
+
+  <!-- The tests are a project of their own, in tests\. -->
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
